@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulado: Saúde da Mulher e Obstetrícia</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
+        .option-radio:checked + div {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .correct-answer {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+        }
+        .wrong-answer {
+            border-color: #ef4444 !important;
+            background-color: #fef2f2 !important;
+        }
+        /* Transições suaves */
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 flex flex-col items-center py-8 px-4 sm:px-6">
+
+    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-xl overflow-hidden fade-in">
+        <!-- Header -->
+        <header class="bg-blue-800 text-white p-6 sm:p-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div class="text-center sm:text-left">
+                <h1 class="text-2xl sm:text-3xl font-bold mb-2">Simulado: Saúde da Mulher e Obstetrícia</h1>
+                <p class="text-blue-200 text-sm sm:text-base">Treinamento para Residência Médica, ENARE e Revalida</p>
+            </div>
+            <div id="progress-badge" class="bg-blue-700/50 px-4 py-2 rounded-lg font-semibold border border-blue-500 shadow-sm text-center">
+                Questão <span id="current-q-num">1</span> / <span id="total-q-num">30</span>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="p-6 sm:p-8">
+            <!-- Tela de Resultados (Oculta inicialmente) -->
+            <div id="results-screen" class="hidden text-center py-12 fade-in">
+                <div class="inline-flex items-center justify-center w-24 h-24 rounded-full bg-blue-100 text-blue-600 mb-6">
+                    <i class="fas fa-award text-5xl"></i>
+                </div>
+                <h2 class="text-3xl font-bold mb-4">Simulado Concluído!</h2>
+                <p class="text-xl text-gray-600 mb-8">Você acertou <span id="final-score" class="font-bold text-blue-600 text-2xl">0</span> de 30 questões.</p>
+                
+                <div class="bg-gray-50 rounded-xl p-6 max-w-md mx-auto mb-8 text-left border border-gray-200">
+                    <h3 class="font-semibold text-gray-700 mb-2">Avaliação de Desempenho:</h3>
+                    <p id="performance-feedback" class="text-gray-600"></p>
+                </div>
+
+                <button onclick="restartQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition duration-200 shadow-md">
+                    Refazer Simulado
+                </button>
+            </div>
+
+            <!-- Container da Questão -->
+            <div id="question-screen" class="fade-in">
+                <div class="mb-6">
+                    <span id="topic-badge" class="inline-block bg-blue-100 text-blue-800 text-xs font-semibold px-3 py-1 rounded-full mb-4 uppercase tracking-wider">Tópico</span>
+                    <h2 id="question-text" class="text-lg sm:text-xl font-medium text-gray-900 leading-relaxed">
+                        <!-- Texto da questão entra aqui -->
+                    </h2>
+                </div>
+
+                <!-- Opções -->
+                <div id="options-container" class="space-y-3 mb-8">
+                    <!-- Opções geradas via JS -->
+                </div>
+
+                <!-- Feedback (Gabarito comentado) -->
+                <div id="feedback-container" class="hidden mb-8 fade-in">
+                    <div id="feedback-header" class="flex items-center gap-3 p-4 rounded-t-xl font-bold text-lg">
+                        <i id="feedback-icon" class="fas"></i>
+                        <span id="feedback-title">Correto!</span>
+                    </div>
+                    <div class="bg-gray-50 border border-t-0 border-gray-200 rounded-b-xl p-5 sm:p-6 text-gray-700 text-sm sm:text-base leading-relaxed">
+                        <h4 class="font-bold mb-3 uppercase text-xs tracking-wider text-gray-500">Gabarito Comentado</h4>
+                        <div id="feedback-text" class="space-y-3">
+                            <!-- Comentário entra aqui -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Controles -->
+                <div class="flex flex-col sm:flex-row justify-end gap-4 border-t border-gray-100 pt-6">
+                    <button id="submit-btn" onclick="submitAnswer()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl transition duration-200 shadow-md disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto">
+                        Responder
+                    </button>
+                    <button id="next-btn" onclick="nextQuestion()" class="hidden bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-8 rounded-xl transition duration-200 shadow-md w-full sm:w-auto">
+                        Próxima Questão <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const questionsData = [
+            // Tópico 1
+            {
+                topic: "Assistência Pré-Natal e Organização do Cuidado",
+                text: "Uma gestante de 18 anos, em situação de rua, é abordada por uma equipe multidisciplinar. Ela relata atraso menstrual e o teste rápido de gravidez é positivo. Segundo as diretrizes de organização do cuidado materno-infantil e captação oportuna, qual é a conduta prioritária e o princípio fundamental a ser aplicado neste caso?",
+                options: [
+                    { id: 'A', text: "Encaminhamento imediato ao Ambulatório de Gestação de Alto Risco (AGPAR) devido à vulnerabilidade social, garantindo vaga de internação prévia." },
+                    { id: 'B', text: "Iniciar o pré-natal exclusivamente com o médico da Unidade Básica de Saúde, postergando exames até a confirmação ultrassonográfica." },
+                    { id: 'C', text: "Realizar a captação precoce preferencialmente até a 12ª semana por meio da Equipe de Consultório na Rua, promovendo a proteção do vínculo família-bebê e a equidade." },
+                    { id: 'D', text: "Agendar a primeira consulta para o segundo trimestre, momento em que a paciente terá obrigatoriamente que definir sua maternidade de referência." },
+                    { id: 'E', text: "Solicitar ultrassonografia obstétrica imediata para datar a gestação, uma vez que o exame clínico do fundo uterino só é fidedigno após a 20ª semana." }
+                ],
+                correct: 'C',
+                explanation: "**A está incorreta:** A vulnerabilidade social por si só exige captação e manejo adequados, mas não transfere automaticamente o pré-natal de risco habitual para o AGPAR logo no primeiro contato sem outros critérios clínicos de morbimortalidade.\n\n**B está incorreta:** As consultas de pré-natal de risco habitual devem ser intercaladas entre médico e enfermeiro.\n\n**C está correta:** A captação oportuna deve ocorrer até a 12ª semana. Gestantes em situação de rua são prioridade para as Equipes de Consultório na Rua, focando na equidade e proteção do vínculo família-bebê.\n\n**D está incorreta:** A captação deve ser no primeiro trimestre (até 12ª semana), e a vinculação à maternidade deve ser conhecida desde o início do pré-natal.\n\n**E está incorreta:** Embora a USG de 1º trimestre seja o método mais fidedigno se a DUM for incerta, a captação e o início do acompanhamento não devem ser condicionados ou atrasados por isso."
+            },
+            {
+                topic: "Assistência Pré-Natal e Organização do Cuidado",
+                text: "Primigesta, 24 anos, comparece à primeira consulta de pré-natal. Refere não lembrar o dia exato da sua última menstruação (DUM), mas acredita ter sido 'no início de março'. O exame físico revela útero intrapélvico e BCF inaudível ao Sonar. Traz ultrassonografia (USG) realizada há 2 dias indicando embrião único com Comprimento Cabeça-Nádega (CCN) compatível com 8 semanas e 3 dias. Sobre a datação e o acompanhamento dessa gestação, assinale a alternativa correta:",
+                options: [
+                    { id: 'A', text: "O cálculo da Idade Gestacional (IG) deve ser feito pela regra de Näegele, assumindo o dia 15 de março como DUM empírica." },
+                    { id: 'B', text: "A medida do CCN na USG de 1º trimestre é o método mais fidedigno para datar a gestação neste cenário, devendo ser o parâmetro adotado." },
+                    { id: 'C', text: "O BCF já deveria ser audível pelo Sonar Doppler nesta idade gestacional, indicando possível abortamento retido." },
+                    { id: 'D', text: "O fundo uterino na sínfise púbica confirma a idade gestacional de 8 semanas, dispensando novos exames de imagem." },
+                    { id: 'E', text: "A gestante deve ser encaminhada ao AGPAR para seguimento com cardiotocografia anteparto seriada devido à incerteza da DUM." }
+                ],
+                correct: 'B',
+                explanation: "**A está incorreta:** Quando a DUM é incerta, a USG precoce substitui a tentativa empírica de cálculo.\n\n**B está correta:** A medida do CCN na USG de 1º trimestre é o parâmetro mais fiel para datar a gestação quando a DUM é incerta ou há discrepância clínica.\n\n**C está incorreta:** O BCF costuma ser audível pelo Sonar a partir da 10ª a 12ª semana. Com 8 semanas, é esperado que ainda não seja audível no consultório.\n\n**D está incorreta:** O fundo uterino atinge a sínfise púbica por volta da 12ª semana, e não com 8 semanas.\n\n**E está incorreta:** Incerteza da DUM resolvida com USG não é critério de alto risco. Cardiotocografia anteparto é um exame específico para gestações de alto risco."
+            },
+            {
+                topic: "Assistência Pré-Natal e Organização do Cuidado",
+                text: "Durante o exame físico de uma gestante de 34 semanas, o médico realiza as Manobras de Leopold. No 3º tempo da palpação, o examinador busca apreender o polo fetal que se encontra no estreito superior da pelve materna, imprimindo movimentos laterais. O objetivo específico deste passo é:",
+                options: [
+                    { id: 'A', text: "Delimitar o fundo uterino e identificar a situação fetal." },
+                    { id: 'B', text: "Avaliar a quantidade de líquido amniótico e suspeitar de oligodramnia." },
+                    { id: 'C', text: "Determinar de qual lado materno encontra-se o dorso fetal." },
+                    { id: 'D', text: "Estimar o grau de insinuação do feto na pelve verdadeira." },
+                    { id: 'E', text: "Identificar a mobilidade do polo fetal e diagnosticar a apresentação (cefálica ou pélvica)." }
+                ],
+                correct: 'E',
+                explanation: "**A está incorreta:** Corresponde ao 1º tempo de Leopold.\n\n**B está incorreta:** A palpação não é o método primário para quantificar o líquido, embora a Altura Uterina ajude na suspeita clínica.\n\n**C está incorreta:** Corresponde ao 2º tempo de Leopold.\n\n**D está incorreta:** Corresponde ao 4º tempo de Leopold.\n\n**E está correta:** O 3º tempo avalia a mobilidade do polo no estreito superior para definir a apresentação (seja cefálica ou pélvica)."
+            },
+            {
+                topic: "Assistência Pré-Natal e Organização do Cuidado",
+                text: "Gestante de 14 semanas comparece à UBS para mostrar exames de rotina solicitados na captação precoce. Ela é assintomática. Resultados: Teste Rápido (TR) para Sífilis: Reagente; VDRL: aguardando liberação do laboratório; Sorologia para Toxoplasmose: IgG não reagente e IgM não reagente; Glicemia de jejum: 98 mg/dL. Qual é a conduta sequencial correta?",
+                options: [
+                    { id: 'A', text: "Aguardar o resultado do VDRL para confirmar sífilis; repetir sorologia para toxoplasmose no 3º trimestre; orientar dieta, pois a glicemia está normal." },
+                    { id: 'B', text: "Iniciar Penicilina Benzatina imediatamente para a gestante e o parceiro; repetir a sorologia para toxoplasmose a cada 3 meses; diagnosticar Diabetes Gestacional (DMG)." },
+                    { id: 'C', text: "Solicitar Teste de Avidez para toxoplasmose devido à suscetibilidade; iniciar tratamento para sífilis apenas se o VDRL vier > 1:8; prescrever insulina basal." },
+                    { id: 'D', text: "Iniciar Espiramicina profilática; tratar a sífilis com Ceftriaxona devido à teratogenicidade da penicilina no 1º trimestre; realizar TOTG imediatamente." },
+                    { id: 'E', text: "Encaminhar ao alto risco por infecção congênita iminente; repetir a glicemia de jejum, pois o valor isolado de 98 mg/dL é insuficiente para diagnóstico." }
+                ],
+                correct: 'B',
+                explanation: "**A está incorreta:** Não se deve aguardar o VDRL para tratar sífilis na gestação com TR positivo. A toxoplasmose deve ser repetida trimestralmente, e não apenas no 3º trimestre.\n\n**B está correta:** O TR positivo para sífilis exige tratamento imediato (Penicilina Benzatina) para a paciente e o parceiro. IgG e IgM negativos indicam suscetibilidade, exigindo repetição a cada 3 meses. Glicemia de jejum entre 92 e 125 mg/dL no pré-natal já diagnostica DMG.\n\n**C está incorreta:** O teste de avidez é feito quando IgG e IgM são ambos positivos antes de 16 semanas. O tratamento da sífilis não depende de titulação do VDRL se o TR é positivo.\n\n**D está incorreta:** Espiramicina é para infecção aguda (IgM+). Penicilina é o tratamento de escolha para sífilis e não é teratogênica.\n\n**E está incorreta:** DMG já é diagnosticado com jejum > 92 mg/dL, e o manejo inicial da sífilis é feito na APS."
+            },
+            {
+                topic: "Assistência Pré-Natal e Organização do Cuidado",
+                text: "Mulher de 28 anos, G2P1 (parto normal prévio), comparece à consulta com 30 semanas de gestação relatando ganho de peso acelerado. O seu IMC pré-gestacional era de 26 kg/m². Aferição da PA na consulta: 145x95 mmHg. Fita urinária evidencia proteinúria (2+). Traz exames com Hb 10.5 g/dL. Qual é o diagnóstico sindrômico e a conduta mais adequada?",
+                options: [
+                    { id: 'A', text: "Hipertensão Gestacional; prescrever Sulfato Ferroso 40mg/dia e agendar retorno quinzenal na UBS para monitoramento pressórico." },
+                    { id: 'B', text: "Anemia Fisiológica da Gestação e ganho de peso excessivo; orientar dieta hipossódica restrita e repouso absoluto." },
+                    { id: 'C', text: "Pré-Eclâmpsia; iniciar tratamento para anemia com Sulfato Ferroso 200mg/dia e encaminhar imediatamente a paciente ao Ambulatório de Gestação de Alto Risco (AGPAR)." },
+                    { id: 'D', text: "Eclâmpsia iminente; referenciar à maternidade para interrupção imediata da gestação, independentemente da idade gestacional." },
+                    { id: 'E', text: "Hipertensão Crônica agudizada; manter acompanhamento compartilhado na APS sem necessidade de exames adicionais como Doppler ou cardiotocografia." }
+                ],
+                correct: 'C',
+                explanation: "**A está incorreta:** A presença de proteinúria (2+) associada à hipertensão define pré-eclâmpsia, e não apenas hipertensão gestacional.\n\n**B está incorreta:** O quadro clínico é muito mais grave que um ganho de peso isolado. A Hb de 10.5 g/dL configura anemia leve (Hb 8-11), que exige sulfato ferroso 200mg/dia.\n\n**C está correta:** Hipertensão + proteinúria diagnostica provável pré-eclâmpsia, o que exige manejo de alto risco (AGPAR). A Hb de 10.5 g/dL indica anemia leve, tratada com sulfato ferroso 200mg/dia.\n\n**D está incorreta:** Embora exija cuidado de alto risco, não há sinais clássicos de gravidade iminente (como cefaleia intensa, visão turva ou dor no estômago) relatados na questão que justifiquem interrupção imediata via emergência.\n\n**E está incorreta:** A pré-eclâmpsia exige exames específicos de alto risco, como proteinúria de 24h, ácido úrico, USG com Doppler e cardiotocografia."
+            },
+            {
+                topic: "Assistência Pré-Natal e Organização do Cuidado",
+                text: "No acompanhamento pré-natal de uma gestante cujo tipo sanguíneo é O negativo e o parceiro é AB positivo, o exame de Coombs Indireto realizado na primeira consulta (10 semanas) resultou negativo. A gestação evoluiu sem intercorrências hemorrágicas. De acordo com os protocolos obstétricos da atenção primária, como deve ser o seguimento laboratorial desta paciente em relação ao risco de aloimunização?",
+                options: [
+                    { id: 'A', text: "O teste deve ser repetido mensalmente a partir da 24ª semana; caso venha a positivar, a paciente deve ser referenciada ao Alto Risco." },
+                    { id: 'B', text: "O teste deve ser repetido apenas no 3º trimestre (junto aos exames de 30 semanas); se negativo, aplica-se a imunoglobulina anti-D após o parto." },
+                    { id: 'C', text: "A paciente deve receber a imunoglobulina anti-D profilaticamente na 20ª semana, dispensando novos testes de Coombs Indireto." },
+                    { id: 'D', text: "Por se tratar de primeira gestação do casal, não há risco de sensibilização prévia, sendo o rastreamento com Coombs Indireto desnecessário no seguimento." },
+                    { id: 'E', text: "O teste de Coombs Direto deve ser realizado quinzenalmente a partir da 28ª semana para avaliar a hemólise fetal intraútero." }
+                ],
+                correct: 'A',
+                explanation: "**A está correta:** Se a paciente é Rh negativo e o parceiro Rh positivo, com o primeiro Coombs Indireto negativo, ele deve ser repetido mensalmente a partir da 24ª semana. Se positivar, indica sensibilização e exige encaminhamento ao Alto Risco.\n\n**B está incorreta:** A repetição não deve aguardar até o final do 3º trimestre, deve ser mensal a partir de 24 semanas.\n\n**C está incorreta:** A conduta profilática padronizada não dispensa o rastreio mensal a partir de 24 semanas.\n\n**D está incorreta:** O rastreamento é obrigatório em gestantes Rh negativo com parceiro Rh positivo, independentemente da paridade.\n\n**E está incorreta:** O teste de rastreio materno é o Coombs Indireto. O Coombs Direto é realizado no recém-nascido."
+            },
+            // Tópico 2
+            {
+                topic: "Prevenção Ginecológica e Manejo de Queixas",
+                text: "Paciente de 41 anos comparece à UBS para mostrar o resultado do seu primeiro exame citopatológico do colo do útero (Papanicolau) da vida. A amostra foi considerada satisfatória, com presença de células escamosas e glandulares. O laudo descreve 'Células Escamosas Atípicas de Significado Indeterminado (ASC-US)'. Não há queixas clínicas e o exame físico especular foi normal. Qual é a conduta preconizada?",
+                options: [
+                    { id: 'A', text: "Encaminhar a paciente imediatamente para avaliação colposcópica, considerando sua idade." },
+                    { id: 'B', text: "Iniciar tratamento empírico com antibióticos de amplo espectro e repetir o exame em 3 meses." },
+                    { id: 'C', text: "Agendar a repetição do exame citopatológico em 6 meses, mantendo o seguimento na APS." },
+                    { id: 'D', text: "Prescrever creme de estrogênio tópico por 14 dias e repetir a coleta logo em seguida para afastar atrofia." },
+                    { id: 'E', text: "Retornar a paciente para o rastreamento trienal de rotina, visto que ASC-US é um achado benigno e comum." }
+                ],
+                correct: 'C',
+                explanation: "**A está incorreta:** O encaminhamento imediato para colposcopia é indicado para lesões de alto grau (HSIL, ASC-H, AGC).\n\n**B está incorreta:** Não há indicação de tratamento antibiótico para ASC-US sem suspeita clínica de cervicite/vaginite específica.\n\n**C está correta:** Para mulheres com mais de 30 anos e resultado de ASC-US, a conduta é repetir o exame em 6 meses na própria APS.\n\n**D está incorreta:** A estrogenização prévia à repetição do exame é uma estratégia válida para mulheres na pós-menopausa com atrofia, o que não é o caso típico aos 41 anos sem menopausa relatada.\n\n**E está incorreta:** ASC-US exige repetição antecipada (6 ou 12 meses dependendo da idade) e não retorno ao rastreio trienal."
+            },
+            {
+                topic: "Prevenção Ginecológica e Manejo de Queixas",
+                text: "Uma paciente de 35 anos busca atendimento relatando corrimento vaginal de início há cerca de uma semana, acompanhado de odor fétido que piora após relações sexuais. Nega prurido intenso ou dor pélvica. Ao exame especular, observa-se corrimento acinzentado, homogêneo, de aspecto bolhoso. A adição de hidróxido de potássio (KOH) a 10% sobre o conteúdo vaginal exala forte odor de amina ('teste das aminas' positivo). Com base na principal hipótese diagnóstica, o tratamento de escolha é:",
+                options: [
+                    { id: 'A', text: "Miconazol creme vaginal por 7 dias." },
+                    { id: 'B', text: "Penicilina Benzatina intramuscular em dose única." },
+                    { id: 'C', text: "Azitromicina via oral associada a Ceftriaxona intramuscular." },
+                    { id: 'D', text: "Metronidazol via oral ou em gel vaginal." },
+                    { id: 'E', text: "Nistatina creme vaginal e tratamento obrigatório do parceiro." }
+                ],
+                correct: 'D',
+                explanation: "**A está incorreta:** Miconazol é usado para Candidíase (corrimento grumoso, prurido, pH < 4,5).\n\n**B está incorreta:** Penicilina é o tratamento para sífilis.\n\n**C está incorreta:** Ceftriaxona + Azitromicina é a abordagem sindrômica para Cervicite (Gonococo/Clamídia), caracterizada por mucopus ou dor à mobilização do colo.\n\n**D está correta:** O quadro clínico (odor fétido de peixe, teste de KOH positivo, corrimento acinzentado) é clássico de Vaginose Bacteriana. O tratamento indicado é o Metronidazol.\n\n**E está incorreta:** Nistatina trata candidíase. Além disso, rotineiramente não se trata o parceiro assintomático na vaginose."
+            },
+            {
+                topic: "Prevenção Ginecológica e Manejo de Queixas",
+                text: "Sobre o rastreamento do câncer de mama e do câncer do colo do útero na APS, avalie o seguinte cenário: Uma mulher de 52 anos vai à consulta de rotina. Ela tem histórico familiar de câncer de mama (irmã diagnosticada aos 48 anos). O seu último exame citopatológico foi há 3 anos, com resultado negativo. Como a equipe de saúde deve planejar o rastreamento desta paciente?",
+                options: [
+                    { id: 'A', text: "Dispensá-la do citopatológico por já ter passado dos 50 anos; iniciar mamografia bienal devido à idade." },
+                    { id: 'B', text: "Realizar o citopatológico hoje; solicitar mamografia de rastreamento anualmente, pois ela é considerada de alto risco." },
+                    { id: 'C', text: "Realizar o citopatológico hoje; solicitar mamografia apenas aos 60 anos, dado que a irmã teve câncer em idade jovem." },
+                    { id: 'D', text: "Encaminhar para colposcopia de rotina devido à faixa etária; manter a mamografia a cada 2 anos (bienal)." },
+                    { id: 'E', text: "Repetir o citopatológico apenas em 5 anos; solicitar mamografia bienal, pois o risco familiar só é relevante se for familiar de 2º grau." }
+                ],
+                correct: 'B',
+                explanation: "**A está incorreta:** O citopatológico deve ser realizado até os 64 anos.\n\n**B está correta:** O citopatológico deve ser coletado, pois o intervalo trienal após dois negativos já se completou. Como ela tem parente de 1º grau (irmã) com câncer de mama diagnosticado antes dos 50 anos, ela é de alto risco e deve iniciar o rastreamento anualmente.\n\n**C está incorreta:** A mamografia não deve ser adiada; pelo contrário, o risco elevado antecipa a periodicidade.\n\n**D está incorreta:** Colposcopia não é exame de rastreamento de rotina na APS, é reservada para resultados citopatológicos alterados.\n\n**E está incorreta:** A periodicidade do citopatológico é de 3 anos (após 2 anuais negativos). O risco familiar é sim relevante para parentes de 1º grau."
+            },
+            {
+                topic: "Prevenção Ginecológica e Manejo de Queixas",
+                text: "Durante a coleta do exame citopatológico do colo do útero, a técnica adequada é imprescindível para garantir uma amostra representativa. Considere uma mulher de 30 anos, não gestante, com JEC (Junção Escamo-Colunar) visível ao exame especular. Assinale a alternativa que descreve o procedimento técnico correto estabelecido pelas diretrizes:",
+                options: [
+                    { id: 'A', text: "O uso de lubrificante estéril no espéculo é obrigatório para reduzir o desconforto, sem comprometer a análise celular." },
+                    { id: 'B', text: "A coleta deve iniciar pelo canal endocervical com a espátula de Ayre, seguida da coleta ectocervical com a escova, girando ambas 360 graus." },
+                    { id: 'C', text: "O material deve ser espalhado na lâmina e deixado secar ao ar livre por 5 minutos antes da fixação química, para preservar a morfologia celular." },
+                    { id: 'D', text: "A coleta ectocervical utiliza a extremidade lobulada da espátula de Ayre com rotação de 360°, seguida da coleta endocervical com a escova girando 360°, fixando a lâmina imediatamente." },
+                    { id: 'E', text: "A paciente deve realizar duchas vaginais higiênicas até 2 horas antes do exame para garantir que a amostra não seja contaminada por secreções fisiológicas." }
+                ],
+                correct: 'D',
+                explanation: "**A está incorreta:** O uso de lubrificantes não é recomendado pois pode prejudicar a qualidade da amostra e a fixação na lâmina.\n\n**B está incorreta:** A ordem e os instrumentos estão invertidos. A espátula de Ayre é para a ectocérvice, e a escova é para a endocérvice.\n\n**C está incorreta:** A lâmina deve ser fixada imediatamente com álcool a 96% ou spray para evitar a dessecação das células.\n\n**D está correta:** Descreve a técnica exata: extremidade lobulada da espátula para a ectocérvice (360°) e escova para a endocérvice (360°), seguidas de fixação imediata.\n\n**E está incorreta:** A paciente não deve usar duchas vaginais ou cremes nas 48 horas anteriores ao exame."
+            },
+            {
+                topic: "Prevenção Ginecológica e Manejo de Queixas",
+                text: "Uma gestante de 20 anos, nulípara, com idade gestacional de 16 semanas, comparece à primeira consulta de pré-natal. Ao revisar seus antecedentes, o médico nota que ela iniciou atividade sexual aos 15 anos e nunca realizou colpocitologia oncótica (Papanicolau). Diante deste quadro, a conduta correta é:",
+                options: [
+                    { id: 'A', text: "Dispensar a coleta, pois a paciente tem menos de 25 anos, que é a idade de início do rastreamento populacional, mesmo já tendo atividade sexual." },
+                    { id: 'B', text: "Realizar a coleta ectocervical e endocervical imediatamente, pois a gravidez induz imunossupressão, aumentando o risco de câncer de colo acelerado." },
+                    { id: 'C', text: "Contraindicar o exame durante toda a gestação pelo risco de desencadear sangramento e parto prematuro, adiando para a consulta de puerpério." },
+                    { id: 'D', text: "Realizar apenas a coleta com a espátula de Ayre, evitando a escova endocervical devido à gravidez, embora a paciente não esteja na faixa etária alvo do rastreamento nacional." },
+                    { id: 'E', text: "Iniciar o esquema de vacinação contra o HPV e orientar a coleta do Papanicolau apenas após completar 25 anos, pois gestantes não podem realizar o exame profilaticamente." }
+                ],
+                correct: 'A',
+                explanation: "**A está correta:** O público-alvo para o rastreamento são mulheres de 25 a 64 anos. Como a paciente tem 20 anos, ela não tem indicação para o rastreamento, independentemente de estar gestante ou da idade de início da atividade sexual.\n\n**B está incorreta:** Ela não deve realizar o exame por não estar na faixa etária alvo.\n\n**C está incorreta:** O exame em si não é contraindicado na gestação para quem tem indicação, o erro está na faixa etária da paciente.\n\n**D está incorreta:** Na gestação, se o exame fosse indicado, a coleta da ectocérvice com espátula e a exclusão da escova endocervical é uma prática comum de cautela, porém a justificativa principal aqui é que ela não pertence ao grupo etário de rastreio.\n\n**E está incorreta:** Embora a vacina seja uma intervenção paralela, a dispensa do exame aos 20 anos é a conduta primária pelo protocolo. Gestantes que estão na idade alvo podem e devem fazer o exame."
+            },
+            {
+                topic: "Prevenção Ginecológica e Manejo de Queixas",
+                text: "Paciente de 48 anos, assintomática, com laudo de citologia cervicovaginal apontando 'Lesão Intraepitelial Escamosa de Alto Grau (HSIL)'. O registro do último exame, feito há 4 anos, havia sido normal. Aplicando o fluxo de condutas na Atenção Primária, a equipe deve:",
+                options: [
+                    { id: 'A', text: "Tratar profilaticamente para cervicite e repetir o Papanicolau em 6 meses, considerando a alta taxa de regressão dessas lesões." },
+                    { id: 'B', text: "Encaminhá-la imediatamente para o serviço de Colposcopia." },
+                    { id: 'C', text: "Repetir o citopatológico em 12 meses; se persistir a alteração, encaminhar ao especialista." },
+                    { id: 'D', text: "Sugerir histerectomia total preventiva, visto o alto risco de evolução para carcinoma invasor." },
+                    { id: 'E', text: "Prescrever estrogênio vaginal para descartar falsos positivos por atrofia e recolher a lâmina em 21 dias." }
+                ],
+                correct: 'B',
+                explanation: "**A está incorreta:** A regressão é mais comum em lesões de baixo grau (LSIL); HSIL exige avaliação especializada.\n\n**B está correta:** Resultados indicando atipias graves (HSIL, AGC ou ASC-H) exigem encaminhamento imediato para Colposcopia.\n\n**C está incorreta:** Repetir em 12 ou 6 meses é a conduta para alterações de baixo grau ou indeterminadas (LSIL, ASC-US).\n\n**D está incorreta:** Histerectomia não é indicada sem o diagnóstico histopatológico fornecido por biópsia guiada por colposcopia.\n\n**E está incorreta:** O uso de estrogênio para afastar atrofia é indicado em pacientes pós-menopausa com resultados de ASC-US ou LSIL, não para HSIL."
+            },
+            // Tópico 3
+            {
+                topic: "Planejamento Reprodutivo e Contracepção",
+                text: "Uma mulher de 23 anos, G2P2 (dois partos normais), procura a UBS solicitando a laqueadura tubária. Ela está solteira no momento e deseja realizar o procedimento pelo SUS. Conforme as alterações da Lei 14.443/2022 sobre o planejamento familiar, qual das afirmações abaixo orienta corretamente a conduta da equipe de saúde?",
+                options: [
+                    { id: 'A', text: "O procedimento não pode ser realizado, pois a idade mínima permitida por lei para esterilização voluntária é de 25 anos." },
+                    { id: 'B', text: "A paciente tem o direito de realizar a laqueadura, mas precisará de uma autorização judicial por não ter um cônjuge para assinar o termo de consentimento." },
+                    { id: 'C', text: "Ela é elegível para o procedimento, pois possui pelo menos dois filhos vivos, não necessitando de consentimento de cônjuge, caso o tivesse." },
+                    { id: 'D', text: "A esterilização é permitida, contudo a lei atual proíbe que o procedimento seja agendado junto a um evento obstétrico (parto ou aborto) futuro." },
+                    { id: 'E', text: "A equipe deve negar o pedido e impor a colocação de um DIU de cobre, pois métodos irreversíveis são proibidos na Atenção Primária para menores de 30 anos." }
+                ],
+                correct: 'C',
+                explanation: "**A está incorreta:** A lei 14.443/2022 reduziu a idade mínima para 21 anos (ou qualquer idade se tiver pelo menos 2 filhos vivos).\n\n**B está incorreta:** A nova legislação aboliu a necessidade de consentimento do cônjuge para a laqueadura ou vasectomia.\n\n**C está correta:** Ela é plenamente elegível: tem 23 anos (idade mínima é 21) e tem dois filhos. Além disso, a anuência do parceiro não é mais uma exigência legal.\n\n**D está incorreta:** A laqueadura pode ser feita no período do parto, desde que a vontade seja manifestada com 60 dias de antecedência.\n\n**E está incorreta:** O planejamento reprodutivo pressupõe acesso, autonomia e decisão livre e informada, sem imposições."
+            },
+            {
+                topic: "Planejamento Reprodutivo e Contracepção",
+                text: "Paciente de 32 anos relata episódios frequentes de enxaqueca caracterizados por escotomas cintilantes que precedem dores de cabeça pulsáteis intensas. Ela deseja iniciar um método contraceptivo de alta eficácia. Aplicando os Critérios Médicos de Elegibilidade da OMS, qual método constitui um risco inaceitável (Categoria 4) para esta paciente e, portanto, é absolutamente contraindicado?",
+                options: [
+                    { id: 'A', text: "Anticoncepcional Hormonal Combinado (AOC)." },
+                    { id: 'B', text: "Dispositivo Intrauterino (DIU) de Cobre." },
+                    { id: 'C', text: "Pílula de Progestogênio Isolado (Minipílula)." },
+                    { id: 'D', text: "Implante Subdérmico de Etonogestrel." },
+                    { id: 'E', text: "Injetável Trimestral de Acetato de Medroxiprogesterona." }
+                ],
+                correct: 'A',
+                explanation: "**A está correta:** A presença de enxaqueca com aura (escotomas cintilantes) em qualquer idade é uma contraindicação absoluta (Categoria 4) para o uso de métodos hormonais combinados (que contêm estrogênio), devido ao risco aumentado de Acidente Vascular Cerebral (AVC).\n\n**B, C, D e E estão incorretas:** Métodos não hormonais (DIU de Cobre) ou contendo apenas progestogênio (Minipílula, Implante, Injetável trimestral) são opções seguras para pacientes com contraindicação ao estrogênio."
+            },
+            {
+                topic: "Planejamento Reprodutivo e Contracepção",
+                text: "Uma puérpera comparece à consulta de revisão no 45º dia pós-parto. Ela está amamentando exclusivamente no peito, em livre demanda, e ainda se encontra em amenorreia. Deseja iniciar um método contraceptivo para complementar o Método de Amenorreia Lactacional (LAM), pois teme engravidar. Qual das opções abaixo é farmacologicamente adequada para o momento fisiológico desta paciente?",
+                options: [
+                    { id: 'A', text: "Preservativo masculino associado a anticoncepcional combinado oral, pois o estrogênio auxilia na produção láctea." },
+                    { id: 'B', text: "Adesivo transdérmico semanal (combinado), pois desvia o metabolismo hepático e não afeta o leite." },
+                    { id: 'C', text: "Injeção mensal de estrogênio e progesterona, recomendada para puérperas pela sua alta adesão." },
+                    { id: 'D', text: "Inserção de Dispositivo Intrauterino (DIU) de Cobre ou prescrição de contraceptivo contendo apenas progestogênio." },
+                    { id: 'E', text: "Coito interrompido exclusivamente, já que qualquer método medicamentoso é categoria 3 na amamentação antes de 6 meses." }
+                ],
+                correct: 'D',
+                explanation: "**A, B e C estão incorretas:** Métodos combinados (com estrogênio) devem ser evitados em lactantes nos primeiros 6 meses, pois podem interferir na produção e qualidade do leite materno.\n\n**D está correta:** Para lactantes, os métodos ideais são os não hormonais (como o DIU de cobre) ou os que contêm apenas progestogênio (minipílula, injetável trimestral, implante, DIU hormonal), pois não interferem na lactação.\n\n**E está incorreta:** Existem diversos métodos Categoria 1 e 2 perfeitamente seguros para lactantes."
+            },
+            {
+                topic: "Planejamento Reprodutivo e Contracepção",
+                text: "Uma jovem de 19 anos procura a UBS na segunda-feira pela manhã, muito ansiosa, relatando que teve uma relação sexual com ruptura do preservativo na quinta-feira à noite da semana anterior (há cerca de 80 horas). Ela indaga sobre a eficácia da pílula do dia seguinte. Como o médico deve orientá-la?",
+                options: [
+                    { id: 'A', text: "O método não tem mais eficácia, pois a Anticoncepção de Emergência (AE) só atua se administrada nas primeiras 48 horas." },
+                    { id: 'B', text: "Deve-se prescrever a AE imediatamente, pois embora a eficácia seja maior nas primeiras 72 horas, ela pode ser usada com segurança até 5 dias após a relação." },
+                    { id: 'C', text: "A prescrição de Levonorgestrel 1,5 mg está contraindicada, devendo-se solicitar um Beta-hCG sanguíneo de urgência para investigar abortamento." },
+                    { id: 'D', text: "A AE deve ser contraindicada neste momento, pois como a fecundação provavelmente já ocorreu, a pílula teria um efeito abortivo ao impedir a nidação." },
+                    { id: 'E', text: "Recomenda-se a inserção imediata de um Implante Subdérmico, pois este é o único método aprovado no SUS para contracepção de emergência tardia." }
+                ],
+                correct: 'B',
+                explanation: "**A está incorreta:** O prazo máximo não é de 48 horas.\n\n**B está correta:** A Anticoncepção de Emergência tem sua eficácia máxima nas primeiras 72 horas, mas pode ser utilizada em até 5 dias (120 horas) após a relação desprotegida.\n\n**C está incorreta:** A dose de 1,5 mg de Levonorgestrel está perfeitamente indicada e não requer Beta-hCG prévio nesse curto intervalo.\n\n**D está incorreta:** A pílula de emergência impede ou retarda a ovulação, mas não é abortiva e não impede a nidação se a fecundação já tiver ocorrido.\n\n**E está incorreta:** O implante subdérmico não atua como anticoncepcional de emergência pós-coital de resgate; a pílula (levonorgestrel) ou o DIU de cobre são as vias para emergência."
+            },
+            {
+                topic: "Planejamento Reprodutivo e Contracepção",
+                text: "Mulher de 38 anos, fumante pesada (20 cigarros/dia), procura o serviço para planejamento familiar. Relata ser muito esquecida para tomar comprimidos e deseja o método com a maior taxa de eficácia possível disponível atualmente para evitar uma nova gestação. Entre as opções abaixo, qual apresenta a maior eficácia isolada (menor taxa de falha) de acordo com as evidências?",
+                options: [
+                    { id: 'A', text: "Anticoncepcional Hormonal Combinado Oral (Pílula)." },
+                    { id: 'B', text: "Dispositivo Intrauterino (DIU) de Cobre." },
+                    { id: 'C', text: "Injetável Trimestral." },
+                    { id: 'D', text: "Implante Subdérmico de Etonogestrel." },
+                    { id: 'E', text: "Preservativo Masculino associado a espermicida." }
+                ],
+                correct: 'D',
+                explanation: "**A está incorreta:** Além de depender da adesão da paciente (esquecimentos), pílulas combinadas são Categoria 4 para fumantes > 35 anos que fumam > 15 cigarros/dia.\n\n**B e C estão incorretas:** Embora sejam altamente eficazes e apropriados para o caso clínico, não são o método de *maior* eficácia listado na hierarquia. O injetável depende do retorno trimestral da paciente.\n\n**D está correta:** O Implante Subdérmico (um método LARC) é considerado atualmente o método contraceptivo mais eficaz disponível, superando inclusive as taxas da laqueadura tubária. Ele independe da lembrança da usuária e é apenas de progestogênio, liberado para fumantes > 35 anos.\n\n**E está incorreta:** O preservativo possui alta dependência do usuário, tendo eficácia menor na prevenção de gravidez se comparado aos LARCs e métodos hormonais sistêmicos."
+            },
+            {
+                topic: "Planejamento Reprodutivo e Contracepção",
+                text: "Uma mulher portadora de cirrose hepática descompensada, em acompanhamento clínico regular, solicita orientação para contracepção. Avaliando as limitações impostas pela sua hepatopatia grave, qual é a conduta balizada pelos Critérios de Elegibilidade?",
+                options: [
+                    { id: 'A', text: "Liberar o uso de Anel Vaginal combinado, pois a absorção mucosa evita a primeira passagem pelo fígado." },
+                    { id: 'B', text: "Contraindicar formalmente todos os métodos hormonais combinados (Categoria 4) devido ao alto risco imposto pela doença hepática severa." },
+                    { id: 'C', text: "Prescrever o Injetável Mensal, pois a injeção intramuscular possui depuração exclusivamente renal." },
+                    { id: 'D', text: "Recomendar laqueadura tubária obrigatória, uma vez que gestações são inviáveis em pacientes cirróticas." },
+                    { id: 'E', text: "Indicar pílulas de progestogênio em altas doses para induzir amenorreia protetora." }
+                ],
+                correct: 'B',
+                explanation: "**A e C estão incorretas:** Métodos combinados, independentemente da via de administração (oral, vaginal, transdérmica ou intramuscular), mantêm os mesmos riscos sistêmicos e sofrem metabolismo hepático em algum grau.\n\n**B está correta:** A doença hepática grave (cirrose descompensada ou tumores hepáticos) é uma contraindicação absoluta (Categoria 4) para o uso de Anticoncepcionais Hormonais Combinados.\n\n**D está incorreta:** Não se pode impor um método irreversível como a laqueadura.\n\n**E está incorreta:** Altas doses hormonais sistêmicas também são evitadas na cirrose grave; métodos não hormonais (como o DIU de Cobre) seriam preferíveis."
+            },
+            // Tópico 4
+            {
+                topic: "Saúde Mental e Assistência Puerperal",
+                text: "Uma puérpera recebe a visita domiciliar da equipe da APS no 5º dia pós-parto. O recém-nascido está mamando bem e ganhando peso. No entanto, o parceiro relata que a mãe tem chorado com facilidade, apresenta episódios de irritabilidade e insônia leve, o que a deixa angustiada, achando que 'não será uma boa mãe'. Durante a conversa, ela se mostra coerente, orientada e sorri ao interagir com o bebê. O diagnóstico mais provável e a conduta recomendada são:",
+                options: [
+                    { id: 'A', text: "Depressão Pós-parto (DPP); iniciar imediatamente Sertralina e referenciar à psiquiatria." },
+                    { id: 'B', text: "Psicose Puerperal leve; agendar retorno semanal na UBS para vigilância de sintomas de ruptura com a realidade." },
+                    { id: 'C', text: "Disforia Puerperal (Baby Blues); explicar que se trata de uma condição fisiológica transitória, oferecendo suporte emocional e monitoramento pela equipe." },
+                    { id: 'D', text: "Transtorno de Ansiedade Generalizada; suspender a amamentação temporariamente para introduzir benzodiazepínicos seguros." },
+                    { id: 'E', text: "Exaustão puerperal sem repercussão psiquiátrica; indicar o uso imediato do método da amenorreia lactacional (LAM) para melhorar o padrão de sono." }
+                ],
+                correct: 'C',
+                explanation: "**A está incorreta:** A Depressão Pós-Parto (DPP) cursa com tristeza profunda e anedonia, com pico de incidência mais tardio (4ª a 12ª semana).\n\n**B está incorreta:** A psicose envolve delírios, alucinações e rompimento da realidade, sendo grave e rara.\n\n**C está correta:** O quadro descrito (choro fácil, irritabilidade leve entre o 3º e 5º dia) é clássico da Disforia Puerperal (Baby Blues), que acomete até 80% das mulheres. A conduta é não farmacológica: apoio e monitoramento, pois some em até duas semanas.\n\n**D está incorreta:** A medicação não é a primeira linha para o baby blues, e o desmame é totalmente contraindicado nesse cenário.\n\n**E está incorreta:** LAM é um método contraceptivo e não um tratamento para regulação de sono ou humor."
+            },
+            {
+                topic: "Saúde Mental e Assistência Puerperal",
+                text: "Mulher de 30 anos, no 40º dia de puerpério, procura a UBS queixando-se de cansaço extremo e falta de energia. Relata sentir-se 'desconectada' do bebê, perdeu o apetite e chora a maior parte do dia. O enfermeiro aplica a Escala de Depressão Pós-natal de Edimburgo (EPDS), e a paciente atinge um escore de 15 pontos. Diante do quadro, a principal hipótese diagnóstica e a conduta farmacológica mais segura na Atenção Primária, considerando a lactação, é:",
+                options: [
+                    { id: 'A', text: "Baby blues; prescrever Ácido Fólico em altas doses como adjuvante neuromodulador." },
+                    { id: 'B', text: "Transtorno Bipolar Puerperal; iniciar estabilizadores de humor como o Lítio em baixa dose." },
+                    { id: 'C', text: "Depressão Pós-parto; iniciar farmacoterapia com Inibidores Seletivos da Recaptação de Serotonina (ISRS), sendo a Sertralina uma opção considerada segura na amamentação." },
+                    { id: 'D', text: "Psicose Puerperal; internar a paciente compulsoriamente e suspender o contato com o bebê." },
+                    { id: 'E', text: "Fadiga crônica; manter apenas psicoterapia de suporte, pois os ISRS são absolutamente contraindicados devido à passagem pelo leite materno." }
+                ],
+                correct: 'C',
+                explanation: "**A está incorreta:** O baby blues é transitório (resolve em até 2 semanas) e não atinge escores altos na EPDS com sintomas de anedonia tão severos na 6ª semana.\n\n**B está incorreta:** Não há menção a episódios de mania que sustentem o diagnóstico de Transtorno Bipolar.\n\n**C está correta:** A paciente está no pico de incidência (4ª a 12ª semana), apresenta sintomas clássicos (tristeza profunda) e escore no EPDS acima de 12. A conduta correta é o uso de ISRS, destacando-se a Sertralina como segura na lactação.\n\n**D está incorreta:** Faltam sintomas de ruptura com a realidade (alucinações/delírios) para classificar como psicose.\n\n**E está incorreta:** ISRS não são contraindicados de forma absoluta na amamentação, muitos são seguros e recomendados no manejo da DPP."
+            },
+            {
+                topic: "Saúde Mental e Assistência Puerperal",
+                text: "A visita domiciliar precoce, inserida nas normativas de seguimento longitudinal, é um ponto chave no acolhimento do binômio mãe-bebê. Assinale a alternativa que reflete corretamente o preconizado pela Rede de Atenção sobre este contato:",
+                options: [
+                    { id: 'A', text: "A visita domiciliar é optativa e deve ser agendada para o 30º dia pós-parto, focando exclusivamente na pesagem da criança." },
+                    { id: 'B', text: "A visita deve ocorrer obrigatoriamente até o 7º dia após a alta da maternidade, configurando o momento mais crítico para a detecção precoce de transtornos mentais e intercorrências clínicas." },
+                    { id: 'C', text: "As puérperas só receberão visita domiciliar se tiverem sido acompanhadas pelo Ambulatório de Alto Risco (AGPAR) durante a gestação." },
+                    { id: 'D', text: "O foco da visita é restrito à criança (amamentação e coto umbilical), sendo a saúde mental materna avaliada posteriormente pelo psiquiatra da rede." },
+                    { id: 'E', text: "A responsabilidade pela visita é do hospital onde o parto ocorreu, cabendo à APS apenas a marcação da vacina BCG aos 2 meses." }
+                ],
+                correct: 'B',
+                explanation: "**A e D estão incorretas:** A visita não é optativa nem focada apenas no bebê. Ocorre até o 7º dia e avalia mãe e bebê de forma integral (involução uterina, amamentação, saúde mental).\n\n**B está correta:** A visita domiciliar deve ser realizada obrigatoriamente até o 7º dia. É um momento crítico na Rede Alyne para vigilância de riscos vitais e rastreio de agravos na saúde mental.\n\n**C está incorreta:** O seguimento é universal para todas as puérperas, sejam de risco habitual ou alto risco.\n\n**E está incorreta:** A atenção ao puerpério e o seguimento longitudinal são de responsabilidade da APS."
+            },
+            {
+                topic: "Saúde Mental e Assistência Puerperal",
+                text: "Marido traz a esposa à Emergência Psiquiátrica no 10º dia após o nascimento do filho. Ele relata que a mulher não dorme há três noites, encontra-se agitada, caminhando pela casa e conversando com 'vozes', afirmando que o bebê 'não é humano e tem más intenções'. A paciente apresenta-se desorientada e hostil ao exame. O diagnóstico clínico e a conduta irrevogável são:",
+                options: [
+                    { id: 'A', text: "Psicose Puerperal; trata-se de uma emergência médica que requer internação hospitalar imediata dado o alto risco de infanticídio e suicídio." },
+                    { id: 'B', text: "Depressão Pós-Parto com características atípicas; manejar na APS com Sertralina em dose máxima." },
+                    { id: 'C', text: "Baby blues prolongado; prescrever sedativos e afastar temporariamente a mãe dos cuidados noturnos do bebê." },
+                    { id: 'D', text: "Crise de Enxaqueca com aura; utilizar analgésicos potentes e repouso em ambiente escuro." },
+                    { id: 'E', text: "Delírio febril secundário a Mastite Puerperal; iniciar cefalexina e manter o aleitamento para esvaziamento das mamas." }
+                ],
+                correct: 'A',
+                explanation: "**A está correta:** Início nas primeiras duas semanas, agitação, delírios envolvendo o bebê, alucinações e desorientação fecham o diagnóstico de Psicose Puerperal. A conduta é internação hospitalar urgente pelo alto risco envolvido.\n\n**B está incorreta:** A ruptura com a realidade classifica o quadro como psicótico.\n\n**C está incorreta:** Baby blues não cursa com delírios e alucinações.\n\n**D e E estão incorretas:** Os sintomas psiquiátricos francos não são explicados por aura de enxaqueca nem isoladamente por febre sem outros focos relatados."
+            },
+            {
+                topic: "Saúde Mental e Assistência Puerperal",
+                text: "O impacto da saúde mental materna no desenvolvimento infantil é amplamente reconhecido nas diretrizes atuais de atenção primária. Identificar sintomas depressivos não é apenas proteger a mãe, mas também o recém-nascido. Qual é a principal consequência documentada da depressão puerperal não tratada em relação aos cuidados com a criança?",
+                options: [
+                    { id: 'A', text: "Hiperproteção materna, reduzindo a autonomia do lactente." },
+                    { id: 'B', text: "Aumento na incidência de anomalias congênitas tardias, como os defeitos do tubo neural." },
+                    { id: 'C', text: "Falha vacinal, pois mães deprimidas desenvolvem anticorpos menos eficazes no leite materno." },
+                    { id: 'D', text: "Comprometimento do apego e da formação do vínculo, com taxas substancialmente maiores de desmame precoce." },
+                    { id: 'E', text: "Reversão espontânea do quadro psiquiátrico graças ao contato pele a pele contínuo até os 2 anos." }
+                ],
+                correct: 'D',
+                explanation: "**A, B, C e E estão incorretas:** Não há embasamento científico nas assertivas listadas. Defeitos do tubo neural ocorrem no desenvolvimento embriológico (preveníveis com ácido fólico pré-concepcional).\n\n**D está correta:** Puérperas com sofrimento mental ou depressão apresentam severo comprometimento na formação do apego/vínculo, o que afeta o desenvolvimento cognitivo da criança, e apresentam maiores taxas de desmame precoce (abandono da amamentação)."
+            },
+            {
+                topic: "Saúde Mental e Assistência Puerperal",
+                text: "Considerando as ferramentas de rastreamento para Transtornos Mentais Perinatais, a Escala de Depressão Pós-natal de Edimburgo (EPDS) é o instrumento de escolha validado mundialmente. Sobre a aplicação desta escala nos protocolos da APS, é correto afirmar que:",
+                options: [
+                    { id: 'A', text: "Pode e deve ser iniciada ainda durante as consultas de pré-natal para identificar precocemente mulheres de risco para depressão pós-parto." },
+                    { id: 'B', text: "Só tem validade se aplicada por um psiquiatra durante o primeiro trimestre de gestação." },
+                    { id: 'C', text: "Os escores abaixo de 10 indicam quadro psicótico, exigindo encaminhamento ao centro de referência." },
+                    { id: 'D', text: "É exclusiva para uso durante as primeiras 48 horas após o parto, enquanto a paciente ainda está na maternidade." },
+                    { id: 'E', text: "Substitui a necessidade de perguntar diretamente à mãe sobre a segurança do bebê, pois a escala avalia isoladamente o risco de infanticídio." }
+                ],
+                correct: 'A',
+                explanation: "**A está correta:** A EPDS não precisa ficar restrita ao puerpério; aplicá-la durante o pré-natal é recomendado para o rastreio antecipado de sintomas e fatores de risco.\n\n**B e D estão incorretas:** É uma escala simples aplicada pela equipe multidisciplinar na APS (médico, enfermeiro), focada não nas primeiras 48h, mas no acompanhamento longo.\n\n**C está incorreta:** Escores acima de 10 ou 12 sugerem quadro depressivo, e não que escores baixos indicam psicose.\n\n**E está incorreta:** Apesar da escala, o profissional deve *sempre* questionar ativamente sobre a segurança do bebê se houver suspeita clínica grave."
+            },
+            // Tópico 5
+            {
+                topic: "Climatério e Assistência ao Parto e Nascimento",
+                text: "Mulher de 55 anos, amenorreica há 3 anos, queixa-se de fogachos (ondas de calor) intensos que a impedem de dormir e prejudicam seu trabalho. Seu histórico médico revela tratamento curativo para Câncer de Mama aos 48 anos. Tendo em vista a contraindicação absoluta da Terapia Hormonal (TH) neste caso, a alternativa farmacológica de escolha para o controle dos sintomas vasomotores é:",
+                options: [
+                    { id: 'A', text: "Reposição de estrogênio conjugado associado a altas doses de progesterona para antagonizar o risco mamário." },
+                    { id: 'B', text: "Dispositivo Intrauterino (DIU) liberador de Levonorgestrel, para ação sistêmica supressora." },
+                    { id: 'C', text: "Inibidores Seletivos da Recaptação de Serotonina (ISRS) ou Gabapentina." },
+                    { id: 'D', text: "Ocitocina em spray nasal, para estímulo hipofisário direto." },
+                    { id: 'E', text: "Tibolona isolada, visto ser um hormônio sintético seguro em sobreviventes de câncer de mama." }
+                ],
+                correct: 'C',
+                explanation: "**A e E estão incorretas:** O histórico de câncer de mama é uma contraindicação *absoluta* para Terapia Hormonal (estrogênio e/ou progesterona/tibolona sistêmica).\n\n**B está incorreta:** O DIU de Levonorgestrel não alivia sintomas vasomotores (fogachos), sua ação é primariamente local uterina.\n\n**C está correta:** Em pacientes com contraindicação à TH (como as sobreviventes de CA de mama), as drogas de primeira linha 'off-label' para o controle dos fogachos são os ISRS (como venlafaxina, paroxetina, etc.) ou a Gabapentina.\n\n**D está incorreta:** Ocitocina não atua sobre os fogachos do climatério."
+            },
+            {
+                topic: "Climatério e Assistência ao Parto e Nascimento",
+                text: "Uma paciente de 51 anos, sem comorbidades e com útero íntegro, encontra-se na janela de oportunidade e opta por iniciar Terapia Hormonal (TH) para alívio da Síndrome Climatérica que afeta severamente sua qualidade de vida. O esquema obrigatório a ser prescrito para essa paciente deve conter:",
+                options: [
+                    { id: 'A', text: "Estrogênio isolado por via transdérmica contínua." },
+                    { id: 'B', text: "Estrogênio associado à Progesterona, a fim de proteger o endométrio contra hiperplasia ou câncer endometrial." },
+                    { id: 'C', text: "Somente progestágenos injetáveis a cada três meses." },
+                    { id: 'D', text: "Fitoterápicos (como isoflavonas de soja) isolados, uma vez que o SUS não disponibiliza TH sintética para mulheres com útero." },
+                    { id: 'E', text: "Andrógenos em baixa dose para evitar sangramentos de escape e atrofia vaginal." }
+                ],
+                correct: 'B',
+                explanation: "**A está incorreta:** Estrogênio isolado é indicado apenas para mulheres histerectomizadas (sem útero). O seu uso isolado em mulheres com útero eleva maciçamente o risco de câncer de endométrio.\n\n**B está correta:** Mulheres com útero intacto precisam obrigatoriamente que a progesterona seja associada ao estrogênio na TH, visando a oposição endometrial (proteção contra hiperplasia e adenocarcinoma do endométrio).\n\n**C, D e E estão incorretas:** Não tratam eficazmente a deficiência estrogênica ou fogachos intensos na base hormonal patológica da menopausa como a associação E+P."
+            },
+            {
+                topic: "Climatério e Assistência ao Parto e Nascimento",
+                text: "Sobre as boas práticas na assistência ao trabalho de parto para gestantes classificadas como de baixo risco, assinale a conduta que corrobora com a redução de intervenções desnecessárias estabelecidas pelas diretrizes atuais:",
+                options: [
+                    { id: 'A', text: "Realização de episiotomia de rotina em todas as primigestas para proteger o períneo e evitar lacerações de 3º e 4º graus." },
+                    { id: 'B', text: "Jejum absoluto assim que o trabalho de parto ativo é diagnosticado, prevenindo complicações em caso de anestesia de urgência." },
+                    { id: 'C', text: "Obliteração do Partograma caso a paciente decida utilizar métodos não farmacológicos de alívio da dor, como banhos mornos." },
+                    { id: 'D', text: "Uso rotineiro e profilático de ocitocina intravenosa e amniotomia precoce para acelerar a dilatação cervical." },
+                    { id: 'E', text: "Oferta de dieta líquida e alimentos leves durante o trabalho de parto, além de estimular a deambulação livre e posições verticalizadas." }
+                ],
+                correct: 'E',
+                explanation: "**A está incorreta:** A episiotomia de rotina não é recomendada e deve ser evitada/restrita a indicações clínicas específicas.\n\n**B está incorreta:** Líquidos e alimentos leves devem ser permitidos para gestantes de risco habitual.\n\n**C está incorreta:** O Partograma é uma ferramenta essencial de segurança e deve ser utilizado universalmente para monitorar e detectar precocemente distócias.\n\n**D está incorreta:** Deve-se evitar ocitocina e amniotomia de rotina para reduzir intervenções desnecessárias e risco de distócia iatrogênica.\n\n**E está correta:** As diretrizes encorajam ingestão de dieta leve, movimentação livre (deambulação) e uso de métodos não farmacológicos (banhos, bola)."
+            },
+            {
+                topic: "Climatério e Assistência ao Parto e Nascimento",
+                text: "Logo após o parto vaginal de um feto a termo, vigoroso, que respira de forma espontânea e apresenta tônus adequado, os cuidados imediatos prestados pela equipe de neonatologia/obstetrícia visam promover a melhor adaptação extrauterina. Segundo as normas técnicas de assistência, a conduta imperativa é:",
+                options: [
+                    { id: 'A', text: "Garantir o contato pele a pele imediato e contínuo por pelo menos 1 hora e realizar o clampeamento tardio do cordão umbilical (1 a 3 minutos)." },
+                    { id: 'B', text: "Separar o recém-nascido da mãe imediatamente para aspirar vias aéreas e secá-lo sob berço de calor irradiante." },
+                    { id: 'C', text: "Realizar o clampeamento imediato do cordão umbilical em todos os nascimentos para evitar policitemia e icterícia neonatal." },
+                    { id: 'D', text: "Adiar o contato pele a pele até que a mãe tome banho e troque de roupa, prevenindo a transmissão de infecções hospitalares." },
+                    { id: 'E', text: "Iniciar mamadeira com fórmula láctea na primeira hora para prevenir quadros de hipoglicemia fisiológica do RN." }
+                ],
+                correct: 'A',
+                explanation: "**A está correta:** Para recém-nascidos estáveis, o contato pele a pele imediato por pelo menos 1 hora e o clampeamento tardio do cordão umbilical (1 a 3 minutos) são obrigatórios, pois o clampeamento tardio aumenta as reservas de ferro do bebê.\n\n**B, C e D estão incorretas:** Intervenções imediatas invasivas e a separação do binômio não são indicadas se o bebê nasce bem (chorando e com tônus). O clampeamento precoce só é feito se a criança precisar de reanimação.\n\n**E está incorreta:** A amamentação no peito (aleitamento materno) deve ser estimulada na primeira hora de vida, e não o uso de fórmulas."
+            },
+            {
+                topic: "Climatério e Assistência ao Parto e Nascimento",
+                text: "Mulher de 62 anos, histerectomizada por miomatose uterina há 10 anos, relata dor intensa durante as relações sexuais (dispareunia) e sensação de queimação vaginal. Nega fogachos sistêmicos, insônia ou alterações de humor. O diagnóstico clínico indica Síndrome Geniturinária da Menopausa (Atrofia Vaginal). Qual é o manejo terapêutico de primeira escolha recomendado pelas diretrizes?",
+                options: [
+                    { id: 'A', text: "Estrogênio oral associado à progesterona por 6 meses." },
+                    { id: 'B', text: "Cirurgia de reconstrução perineal com colocação de tela para sustentação da mucosa fina." },
+                    { id: 'C', text: "Encaminhar para acompanhamento psicológico por se tratar predominantemente de uma queixa psicossomática da idade." },
+                    { id: 'D', text: "Prescrição de estrogênio tópico (creme vaginal), dado sua mínima absorção sistêmica e alta eficácia local." },
+                    { id: 'E', text: "Antibioticoterapia de amplo espectro para tratar a vaginose atrófica bacteriana subjacente." }
+                ],
+                correct: 'D',
+                explanation: "**A está incorreta:** Para sintomas exclusivamente locais (atrofia urogenital) sem sintomas vasomotores sistêmicos, não se usa TH sistêmica. Além disso, a paciente é histerectomizada, o que dispensaria a progesterona.\n\n**B e C estão incorretas:** A atrofia é um problema anatômico e histológico derivado do hipoestrogenismo local real, não requerendo cirurgia imediata ou tendo base psicossomática como raiz.\n\n**D está correta:** O tratamento de primeira linha para atrofia vaginal/dispareunia sem outros sintomas do climatério é o estrogênio tópico local (creme), devido à sua alta eficácia e absorção sistêmica irrelevante (mínima).\n\n**E está incorreta:** A atrofia não é uma infecção; o uso de antibióticos é ineficaz."
+            },
+            {
+                topic: "Climatério e Assistência ao Parto e Nascimento",
+                text: "Uma adolescente de 16 anos dá entrada na maternidade em fase ativa de trabalho de parto (6 cm de dilatação, contrações rítmicas). A equipe de triagem informa que ela não poderá ser acompanhada pela sua mãe, pois o protocolo do hospital exige que acompanhantes sejam maiores de 18 anos e a lotação do quarto PPP não permite a presença familiar. Baseado nas normativas da Rede Alyne e nas leis do acompanhante, a conduta da equipe está:",
+                options: [
+                    { id: 'A', text: "Correta, pois em casos de adolescentes o Estatuto da Criança e do Adolescente permite a entrada do Conselho Tutelar como substituto da família no parto." },
+                    { id: 'B', text: "Incorreta, pois a adolescente tem direito garantido por lei ao acompanhante de sua livre escolha durante todo o processo (admissão, parto e pós-parto)." },
+                    { id: 'C', text: "Correta, visto que os centros de parto intra-hospitalares têm autonomia para restringir a entrada para evitar a superlotação e o risco biológico." },
+                    { id: 'D', text: "Incorreta, pois o acompanhante é obrigatório apenas durante o pré-natal, sendo dispensável durante a expulsão fetal onde há técnicos de enfermagem." },
+                    { id: 'E', text: "Correta, desde que a equipe garanta os métodos de alívio da dor, tornando a presença de familiares um mero luxo da saúde privada." }
+                ],
+                correct: 'B',
+                explanation: "**A, C, D e E estão incorretas:** Nenhuma norma hospitalar interna ou de lotação pode sobrepor-se à legislação federal. A presença não é um 'luxo' e se aplica a todas as etapas.\n\n**B está correta:** O direito a um acompanhante de livre escolha da gestante é garantido por lei para exames, consultas, trabalho de parto, parto e pós-parto. Na nova Rede Alyne, há um foco severo na garantia desses direitos, inclusive e especialmente para gestantes adolescentes."
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        const elements = {
+            qNum: document.getElementById('current-q-num'),
+            tNum: document.getElementById('total-q-num'),
+            topicBadge: document.getElementById('topic-badge'),
+            qText: document.getElementById('question-text'),
+            optionsContainer: document.getElementById('options-container'),
+            submitBtn: document.getElementById('submit-btn'),
+            nextBtn: document.getElementById('next-btn'),
+            feedbackContainer: document.getElementById('feedback-container'),
+            feedbackHeader: document.getElementById('feedback-header'),
+            feedbackIcon: document.getElementById('feedback-icon'),
+            feedbackTitle: document.getElementById('feedback-title'),
+            feedbackText: document.getElementById('feedback-text'),
+            qScreen: document.getElementById('question-screen'),
+            rScreen: document.getElementById('results-screen'),
+            finalScore: document.getElementById('final-score'),
+            perfFeedback: document.getElementById('performance-feedback')
+        };
+
+        function initQuiz() {
+            elements.tNum.textContent = questionsData.length;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            hasAnswered = false;
+            const q = questionsData[currentQuestionIndex];
+            
+            // Update Header
+            elements.qNum.textContent = currentQuestionIndex + 1;
+            elements.topicBadge.textContent = q.topic;
+            elements.qText.innerHTML = q.text;
+
+            // Reset UI States
+            elements.submitBtn.disabled = true;
+            elements.submitBtn.classList.remove('hidden');
+            elements.nextBtn.classList.add('hidden');
+            elements.feedbackContainer.classList.add('hidden');
+            
+            // Render Options
+            elements.optionsContainer.innerHTML = '';
+            q.options.forEach(opt => {
+                const optDiv = document.createElement('label');
+                optDiv.className = "block relative cursor-pointer fade-in";
+                optDiv.innerHTML = `
+                    <input type="radio" name="answer" value="${opt.id}" class="peer sr-only option-radio" onchange="enableSubmit()">
+                    <div class="p-4 sm:p-5 border-2 border-gray-200 rounded-xl hover:bg-gray-50 transition-colors peer-focus:ring-2 peer-focus:ring-blue-500">
+                        <div class="flex items-start gap-4">
+                            <span class="flex-shrink-0 w-8 h-8 rounded-full bg-gray-100 text-gray-700 font-bold flex items-center justify-center border border-gray-300">
+                                ${opt.id}
+                            </span>
+                            <span class="text-gray-700 pt-1 leading-relaxed">${opt.text}</span>
+                        </div>
+                    </div>
+                `;
+                elements.optionsContainer.appendChild(optDiv);
+            });
+        }
+
+        function enableSubmit() {
+            if (!hasAnswered) {
+                elements.submitBtn.disabled = false;
+            }
+        }
+
+        function formatExplanation(text) {
+            // Converte quebras de linha em parágrafos e negrito markdown (**) em tags <strong>
+            let formatted = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            return formatted.split('\n\n').map(p => `<p>${p}</p>`).join('');
+        }
+
+        function submitAnswer() {
+            if (hasAnswered) return;
+            
+            const selectedOpt = document.querySelector('input[name="answer"]:checked');
+            if (!selectedOpt) return;
+
+            hasAnswered = true;
+            elements.submitBtn.disabled = true;
+            elements.submitBtn.classList.add('hidden');
+            elements.nextBtn.classList.remove('hidden');
+
+            const q = questionsData[currentQuestionIndex];
+            const isCorrect = selectedOpt.value === q.correct;
+
+            // Disable all inputs
+            document.querySelectorAll('input[name="answer"]').forEach(input => {
+                input.disabled = true;
+                const container = input.nextElementSibling;
+                
+                // Highlight correct and incorrect
+                if (input.value === q.correct) {
+                    container.classList.add('correct-answer');
+                } else if (input.checked && !isCorrect) {
+                    container.classList.add('wrong-answer');
+                } else {
+                    container.style.opacity = '0.5';
+                }
+            });
+
+            if (isCorrect) score++;
+
+            // Show Feedback
+            elements.feedbackContainer.classList.remove('hidden');
+            elements.feedbackHeader.className = `flex items-center gap-3 p-4 rounded-t-xl font-bold text-lg text-white ${isCorrect ? 'bg-green-500' : 'bg-red-500'}`;
+            elements.feedbackIcon.className = `fas ${isCorrect ? 'fa-check-circle' : 'fa-times-circle'} text-2xl`;
+            elements.feedbackTitle.textContent = isCorrect ? 'Correto!' : 'Incorreto!';
+            elements.feedbackText.innerHTML = formatExplanation(q.explanation);
+
+            // Scroll to feedback
+            setTimeout(() => {
+                elements.feedbackContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 100);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questionsData.length) {
+                // Rolar para o topo suavemente
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                loadQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            elements.qScreen.classList.add('hidden');
+            document.getElementById('progress-badge').classList.add('hidden');
+            elements.rScreen.classList.remove('hidden');
+            
+            elements.finalScore.textContent = score;
+            
+            const percentage = (score / questionsData.length) * 100;
+            let feedback = "";
+            
+            if (percentage >= 90) {
+                feedback = "Desempenho Excelente! Você está dominando os protocolos e tem um raciocínio clínico afiado para as provas de residência e ENARE.";
+            } else if (percentage >= 70) {
+                feedback = "Muito Bom! Seu conhecimento é sólido, mas vale a pena revisar com atenção os gabaritos das questões que você errou para lapidar os detalhes.";
+            } else if (percentage >= 50) {
+                feedback = "Bom trabalho. Você está no caminho certo, mas o nível de exigência das provas requer um pouco mais de aprofundamento nos protocolos da Atenção Primária.";
+            } else {
+                feedback = "Foi um bom treino! Use as resoluções detalhadas (gabaritos comentados) como material de estudo principal. Não desanime e continue revisando!";
+            }
+            
+            elements.perfFeedback.textContent = feedback;
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            elements.rScreen.classList.add('hidden');
+            document.getElementById('progress-badge').classList.remove('hidden');
+            elements.qScreen.classList.remove('hidden');
+            initQuiz();
+        }
+
+        // Inicia o quiz ao carregar
+        initQuiz();
+    </script>
+</body>
+</html>
